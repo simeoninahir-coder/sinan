@@ -79,7 +79,7 @@
   // Mínimo 0 = producto por encargo: solo avisa si el stock queda negativo.
   // Si el producto no se vuelve a reponer (se_repone = false) nunca avisa.
   N.estadoStock = (s, cfg, producto) => {
-    if (producto && producto.se_repone === false) return 'ok';
+    if (producto && (producto.se_repone === false || producto.por_pedido)) return 'ok';
     if (N.minimo(s, cfg) === 0) return s.cantidad < 0 ? 'sin' : 'ok';
     return s.cantidad <= 0 ? 'sin' : s.cantidad < N.minimo(s, cfg) ? 'bajo' : 'ok';
   };

@@ -65,6 +65,8 @@
     { campo: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: N.ESTADOS_PRODUCTO, defecto: 'Activo', vacio: false },
     { campo: 'se_repone', etiqueta: '¿Se vuelve a reponer?', tipo: 'si_no', textoSi: 'Sí, avisame cuando quede poco stock', defecto: true, ancho: 'completo',
       ayuda: 'Destildalo si es un producto que no vas a volver a comprar: deja de aparecer en "Para reponer" y en las alertas.' },
+    { campo: 'por_pedido', etiqueta: '¿Se hace por pedido?', tipo: 'si_no', textoSi: 'Sí, lo hago cuando me lo piden (no lleva stock)', ancho: 'completo',
+      ayuda: 'Ej: satén. No se controla el stock ni avisa para reponer. Lo que compres para hacerlo cargalo como gasto en Finanzas (categoría Mercadería).' },
     { tipo: 'titulo', etiqueta: 'Costo de cada unidad' },
     { campo: 'costo_base', etiqueta: 'Costo del producto', tipo: 'pesos', requerido: true, min: 0, ayuda: 'Lo que le pagás al proveedor por unidad.' },
     { campo: 'costo_extra', etiqueta: 'Envío por unidad', tipo: 'pesos', min: 0, defecto: 0, ayuda: 'Lo que te cuesta traer cada unidad (flete, envío del proveedor).' },
@@ -241,20 +243,22 @@
             boton: `<button type="button" class="boton boton-chico" data-entrada="${p.id}|${U.esc(s.color)}">+ Entrada</button>` });
         }));
         reponer.sort((a, b) => (b.sin - a.sin) || a.cantidad - b.cantidad);
-        const unidades = U.sumar(activos, (p) => Math.max(0, p._total));
+        // Lo que se hace por pedido no cuenta como stock
+        const conStock = activos.filter((p) => !p.por_pedido);
+        const unidades = U.sumar(conStock, (p) => Math.max(0, p._total));
         return `${bloqueReponer(reponer, { titulo: 'Productos para reponer', vacio: 'Todo el stock de productos está bien.' })}
           <div class="grilla grilla-4 separado">
             ${UI.numeroDestacado('Productos activos', activos.length)}
             ${UI.numeroDestacado('Unidades en stock', U.numero(unidades))}
-            ${UI.numeroDestacado('Stock a costo', U.pesos(U.sumar(activos, (p) => Math.max(0, p._total) * (p.costo || 0))))}
-            ${UI.numeroDestacado('Stock a precio de venta', U.pesos(U.sumar(activos, (p) => Math.max(0, p._total) * (p.precio || 0))))}
+            ${UI.numeroDestacado('Stock a costo', U.pesos(U.sumar(conStock, (p) => Math.max(0, p._total) * (p.costo || 0))))}
+            ${UI.numeroDestacado('Stock a precio de venta', U.pesos(U.sumar(conStock, (p) => Math.max(0, p._total) * (p.precio || 0))))}
           </div>`;
       },
       columnas: [
         { titulo: 'Producto', valor: (p) => `<div class="celda-producto">
             ${p.foto_url ? `<img class="miniatura" src="${U.esc(U.urlFoto(p.foto_url))}" alt="" loading="lazy">` : '<span class="miniatura"></span>'}
-            <div><b>${U.esc(p.nombre)}</b><small>${p.codigo ? U.esc(p.codigo) + ' · ' : ''}${U.esc(p.categoria || 'Sin categoría')}${p.se_repone === false ? ' · no se repone' : ''}${p.estado !== 'Activo' ? ' · ' + U.esc(p.estado) : ''}</small></div></div>` },
-        { titulo: 'Stock por color', valor: (p, x) => p._stock.length ? p._stock.map((s) => {
+            <div><b>${U.esc(p.nombre)}</b><small>${p.codigo ? U.esc(p.codigo) + ' · ' : ''}${U.esc(p.categoria || 'Sin categoría')}${p.por_pedido ? ' · por pedido' : p.se_repone === false ? ' · no se repone' : ''}${p.estado !== 'Activo' ? ' · ' + U.esc(p.estado) : ''}</small></div></div>` },
+        { titulo: 'Stock por color', valor: (p, x) => p.por_pedido ? UI.etiqueta('Por pedido', 'info') : p._stock.length ? p._stock.map((s) => {
             const est = N.estadoStock(s, x.cfg, p);
             return `<span class="stock-color est-${est}"><i style="background:${N.colorHex(s.color)}"></i>${U.esc(s.color === 'Único' ? 'Stock' : s.color)} <b>${s.cantidad}</b></span>`;
           }).join('') : '—' },
@@ -262,14 +266,21 @@
         { titulo: 'Costo · margen', clase: 'num', valor: (p) => `${U.pesos(p.costo)}<br><small class="muted">${p._margen === null ? '—' : 'margen ' + U.porcentaje(p._margen)}</small>` },
       ],
       campos: (fila) => camposProducto(fila),
-      alArmar: (form, fila, x) => armarCostos(form, fila, x),
+      alArmar: (form, fila, x) => {
+        armarCostos(form, fila, x);
+        // Si se hace por pedido, no tiene sentido preguntar si se repone ni el stock inicial
+        const ocultar = () => ['se_repone', '_stock_inicial'].forEach((c) => {
+          const el = form.querySelector(`[data-campo="${c}"]`); if (el) el.hidden = form.por_pedido.checked;
+        });
+        form.por_pedido.addEventListener('change', ocultar); ocultar();
+      },
       // El costo total = producto + otros gastos + packaging
-      preparar: (d) => ({ ...d, costo_extra: d.costo_extra || 0, costo: formProducto.costoTotal }),
+      preparar: (d) => ({ ...d, costo_extra: d.costo_extra || 0, costo: formProducto.costoTotal, ...(d.por_pedido ? { se_repone: false } : {}) }),
       // Guarda el packaging y, si es nuevo, el stock inicial de cada color
       despues: async (p, esNuevo, x) => {
         await guardarReceta(p, x);
         const form = [...document.querySelectorAll('.modal-fondo form')].pop();
-        const inicial = esNuevo && form && form._stock_inicial ? Number(form._stock_inicial.value) || 0 : 0;
+        const inicial = esNuevo && !p.por_pedido && form && form._stock_inicial ? Number(form._stock_inicial.value) || 0 : 0;
         if (inicial > 0) {
           for (const c of (p.colores && p.colores.length ? p.colores : ['Único'])) {
             await DB.crear('movimientos_stock', { fecha: U.hoy(), producto_id: p.id, color: c, tipo: 'entrada', cantidad: inicial, motivo: 'Stock inicial' });
@@ -278,7 +289,7 @@
         App.actualizarInsignias();
       },
       mensajeBorrar: () => 'También se borra su stock. Las ventas ya registradas se conservan.',
-      accionesExtra: () => `<button type="button" class="boton-texto" data-accion="entrada">+ Entrada</button>
+      accionesExtra: (p) => p.por_pedido ? '' : `<button type="button" class="boton-texto" data-accion="entrada">+ Entrada</button>
         <button type="button" class="boton-texto" data-accion="stock">Stock</button>`,
       alAccion: {
         entrada: (p, x, recargar) => abrirMovimiento({ valores: { tipo: 'entrada', producto_id: p.id, color: (p._stock[0] || {}).color }, productos: x.productos, alGuardar: () => { recargar(); App.actualizarInsignias(); } }),

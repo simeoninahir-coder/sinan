@@ -148,7 +148,7 @@
         const av = i._fila.querySelector('.aviso-stock');
         const k = i.producto_id + '|' + i.color;
         const hay = disponible[k] ?? 0;
-        if (i.producto_id && pedidoPor[k] > hay) {
+        if (i.producto_id && !prodId[i.producto_id]?.por_pedido && pedidoPor[k] > hay) {
           av.textContent = `Hay ${hay} en stock de este color. Si lo guardás, el stock queda en negativo.`;
           av.hidden = false;
         } else av.hidden = true;
