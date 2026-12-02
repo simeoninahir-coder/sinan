@@ -253,6 +253,71 @@
       </div>`;
   }
 
+  // ---------- Pestaña: mails ----------
+  // Lista para cargar el mail de cada una y copiarlos todos juntos (ej: para invitar al próximo evento)
+  async function pestanaMails(cuerpo) {
+    const [clientes, eventos, inscriptos] = await Promise.all([
+      DB.listar('clientes', { orden: 'nombre' }), DB.listar('eventos', { orden: 'fecha', asc: false }),
+      DB.listar('evento_inscriptos').catch(() => [])]);
+    const conInscriptas = eventos.filter((e) => inscriptos.some((i) => i.evento_id === e.id && i.cliente_id));
+    let filtro = sessionStorage.getItem('filtro-mails') || '';
+    if (filtro && !conInscriptas.some((e) => String(e.id) === filtro)) filtro = '';
+    const valido = (m) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
+    function dibujar() {
+      const ids = filtro ? new Set(inscriptos.filter((i) => String(i.evento_id) === filtro).map((i) => i.cliente_id)) : null;
+      const lista = clientes.filter((c) => !ids || ids.has(c.id));
+      const con = lista.filter((c) => c.email);
+      const sin = lista.filter((c) => !c.email);
+      const mails = [...new Set(con.map((c) => c.email.trim()))].join(', ');
+      const fila = (c) => `<li><span class="crece" style="font-weight:500">${U.esc(c.nombre)}</span>
+        <input type="email" class="input-mail" data-mail="${c.id}" value="${U.esc(c.email || '')}" placeholder="Escribí el mail" aria-label="Mail de ${U.esc(c.nombre)}"></li>`;
+      cuerpo.innerHTML = `
+        <div class="barra-mails">
+          <label>Ver <select data-filtro-mails aria-label="Qué clientas ver">
+            <option value="">Todas las clientas</option>
+            ${conInscriptas.map((e) => `<option value="${e.id}" ${String(e.id) === filtro ? 'selected' : ''}>Inscriptas de ${U.esc(e.nombre)}</option>`).join('')}
+          </select></label>
+          <span class="muted">Tenés el mail de <b>${con.length}</b> de ${lista.length}</span>
+        </div>
+        <section class="tarjeta separado">
+          <div class="tarjeta-cabecera"><h3 style="margin:0">Para copiar y pegar</h3>
+            <button type="button" class="boton boton-chico" data-copiar-mails ${con.length ? '' : 'disabled'}>Copiar mails</button></div>
+          <textarea class="caja-mails" readonly rows="3" aria-label="Mails para copiar">${U.esc(mails)}</textarea>
+          <p class="nota">Pegalos en el campo "Para" (o mejor en "CCO", así no ven el mail de las demás).</p>
+        </section>
+        <div class="grilla grilla-2 separado">
+          <section class="tarjeta"><h3>Sin mail (${sin.length})</h3>
+            <p class="muted chico" style="margin-top:-6px">Escribí el mail y se guarda solo.</p>
+            <ul class="lista-simple">${sin.map(fila).join('') || '<li class="muted">Tenés el mail de todas.</li>'}</ul></section>
+          <section class="tarjeta"><h3>Con mail (${con.length})</h3>
+            <ul class="lista-simple">${con.map(fila).join('') || '<li class="muted">Todavía ninguna.</li>'}</ul></section>
+        </div>`;
+    }
+    cuerpo.onchange = async (e) => {
+      if (e.target.matches('[data-filtro-mails]')) {
+        filtro = e.target.value;
+        try { sessionStorage.setItem('filtro-mails', filtro); } catch { /* nada */ }
+        return dibujar();
+      }
+      const inp = e.target.closest('[data-mail]'); if (!inp) return;
+      const mail = inp.value.trim().toLowerCase();
+      if (mail && !valido(mail)) { UI.error(new Error('Ese mail no parece correcto. Revisalo (tiene que tener @ y un punto).')); return; }
+      try {
+        const c = clientes.find((x) => x.id === Number(inp.dataset.mail));
+        await DB.actualizar('clientes', c.id, { email: mail || null });
+        c.email = mail || null;
+        UI.aviso(mail ? 'Mail guardado' : 'Mail borrado'); dibujar();
+      } catch (ex) { UI.error(ex); }
+    };
+    cuerpo.onclick = async (e) => {
+      if (!e.target.closest('[data-copiar-mails]')) return;
+      const caja = cuerpo.querySelector('.caja-mails');
+      try { await navigator.clipboard.writeText(caja.value); } catch { caja.select(); document.execCommand('copy'); }
+      UI.aviso('Mails copiados. Ahora pegalos en tu correo.');
+    };
+    dibujar();
+  }
+
   App.registrar({
     id: 'clientes', titulo: 'Clientes', icono: 'clientes', grupo: 'ventas',
     descripcion: 'Tu CRM: consultas (clientes potenciales), fichas de clientas, seguimientos y reportes.',
@@ -266,6 +331,7 @@
         { id: 'analisis', titulo: 'Análisis del embudo', render: App.crm.pestanaAnalisis },
         { id: 'clientas', titulo: 'Clientas', render: (c) => pestanaClientas(c, abrir) },
         { id: 'seguimientos', titulo: 'Seguimientos', render: pestanaSeguimientos },
+        { id: 'mails', titulo: 'Mails', render: pestanaMails },
         { id: 'reportes', titulo: 'Reportes', render: pestanaReportes }
       ], 'clientes');
     }

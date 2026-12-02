@@ -100,10 +100,11 @@
           ${UI.numeroDestacado('Resultado', U.pesos(e._resultado), 'ingresos − gastos', e._resultado >= 0 ? 'ok' : 'alerta')}
         </div>
         ${e.tipo === 'Feria' ? '' : `<section class="tarjeta separado">
-          <div class="tarjeta-cabecera"><h3 style="margin:0">Inscriptos</h3><span class="muted chico">${e._insc.length} ${e._insc.length === 1 ? 'persona' : 'personas'} · ordenados por fecha de inscripción</span></div>
+          <div class="tarjeta-cabecera"><h3 style="margin:0">Inscriptos</h3><span class="muted chico">${e._insc.length} ${e._insc.length === 1 ? 'persona' : 'personas'} · ordenados por fecha de inscripción${e._insc.length ? ` · <a href="#/clientes" data-ver-mails="${e.id}">Ver y copiar sus mails</a>` : ''}</span></div>
           <form class="form-inscripto" data-nuevo-inscripto>
             <input name="nombre" placeholder="Nombre y apellido" required aria-label="Nombre y apellido">
             <label>¿Ya es clienta?<select name="cliente_id" aria-label="¿Ya es clienta?">${opcionesClienta(null)}</select></label>
+            <label>Mail<input name="email" type="email" placeholder="ejemplo@gmail.com" aria-label="Mail"></label>
             <label>Nacimiento<input name="fecha_nacimiento" type="date" aria-label="Fecha de nacimiento"></label>
             <label>Abonó<span class="con-prefijo"><span>$</span><input name="monto" type="number" min="0" step="1" value="${e.precio_entrada || 0}" aria-label="Monto abonado"></span></label>
             <label>Inscripción<input name="fecha_inscripcion" type="date" value="${U.hoy()}" required aria-label="Fecha de inscripción"></label>
@@ -114,6 +115,7 @@
             filas: e._insc, vacio: 'Todavía no hay inscriptos. Cargalos arriba.',
             columnas: [
               { titulo: 'Nombre y apellido', valor: (i) => `<b style="font-weight:500">${U.esc(i.nombre)}</b><br><small class="muted">${i._compras ? `Compró ${i._compras} ${i._compras === 1 ? 'vez' : 'veces'}` : 'Todavía no compró'}</small>` },
+              { titulo: 'Mail', valor: (i) => { const c = clientes.find((x) => x.id === i.cliente_id); return c && c.email ? U.esc(c.email) : '<span class="muted">—</span>'; } },
               { titulo: 'Nacimiento', valor: (i) => i.fecha_nacimiento ? `${U.fecha(i.fecha_nacimiento)} <small class="muted">(${Math.floor(-U.diasHasta(i.fecha_nacimiento) / 365.25)} años)</small>` : '—' },
               { titulo: 'Abonó', clase: 'num', valor: (i) => U.pesos(i.monto) },
               { titulo: 'Inscripción', valor: (i) => U.fecha(i.fecha_inscripcion) },
@@ -183,19 +185,27 @@
     }
     async function editarInscripto(insId) {
       const [i, clientes] = await Promise.all([DB.obtener('evento_inscriptos', insId), DB.listar('clientes', { orden: 'nombre' })]);
+      const clienta = clientes.find((c) => c.id === i.cliente_id);
       UI.formularioModal({
-        titulo: 'Editar inscripto', valores: i,
+        titulo: 'Editar inscripto', valores: { ...i, _email: clienta?.email || '' },
         campos: [
           { campo: 'nombre', etiqueta: 'Nombre y apellido', requerido: true, ancho: 'completo' },
           { campo: 'cliente_id', etiqueta: 'Es la clienta', tipo: 'select', numerico: true, vacio: 'Sin vincular', ancho: 'completo',
             opciones: clientes.map((c) => ({ valor: c.id, texto: c.nombre })), ayuda: 'Si ya te compró antes, elegí su ficha.' },
+          { campo: '_email', etiqueta: 'Mail', tipo: 'email', ancho: 'completo', ayuda: 'Se guarda en su ficha de clienta.' },
           { campo: 'fecha_nacimiento', etiqueta: 'Fecha de nacimiento', tipo: 'fecha' },
           { campo: 'monto', etiqueta: 'Monto abonado', tipo: 'pesos', min: 0, requerido: true },
           { campo: 'fecha_inscripcion', etiqueta: 'Fecha de inscripción', tipo: 'fecha', requerido: true },
           { campo: 'estado_pago', etiqueta: 'Estado de pago', tipo: 'select', opciones: ['Pendiente', 'Confirmado'], vacio: false },
           { campo: 'notas', etiqueta: 'Notas', tipo: 'area', filas: 2 }
         ],
-        alGuardar: async (d) => { await DB.actualizar('evento_inscriptos', insId, d); UI.aviso('Cambios guardados'); dibujar(); }
+        alGuardar: async (d) => {
+          const email = (d._email || '').trim().toLowerCase() || null;
+          delete d._email;
+          await DB.actualizar('evento_inscriptos', insId, d);
+          if (d.cliente_id) await DB.actualizar('clientes', d.cliente_id, { email });
+          UI.aviso('Cambios guardados'); dibujar();
+        }
       });
     }
 
@@ -218,6 +228,9 @@
       raiz.addEventListener('click', (ev) => {
         const at = ev.target.closest('[data-abrir-tarea]');
         if (at) editarTarea(Number(at.dataset.abrirTarea));
+        // "Ver y copiar sus mails": abre Clientes > Mails mostrando solo las inscriptas de este evento
+        const vm = ev.target.closest('[data-ver-mails]');
+        if (vm) { try { sessionStorage.setItem('pest-clientes', 'mails'); sessionStorage.setItem('filtro-mails', vm.dataset.verMails); } catch { /* nada */ } }
       });
       raiz.addEventListener('change', async (ev) => {
         const ch = ev.target.closest('[data-tarea]'); if (!ch) return;
@@ -256,8 +269,14 @@
             const clientes = await DB.listar('clientes');
             let clienta = f.cliente_id.value ? clientes.find((c) => c.id === Number(f.cliente_id.value))
               : clientes.find((c) => U.normalizar(c.nombre).trim() === U.normalizar(nombre));
-            if (!clienta) clienta = await DB.crear('clientes', { nombre, fecha_nacimiento: nacimiento, canal_origen: 'Evento' });
-            else if (nacimiento && !clienta.fecha_nacimiento) await DB.actualizar('clientes', clienta.id, { fecha_nacimiento: nacimiento });
+            const email = f.email.value.trim().toLowerCase() || null;
+            if (!clienta) clienta = await DB.crear('clientes', { nombre, fecha_nacimiento: nacimiento, email, canal_origen: 'Evento' });
+            else {
+              const cambios = {};
+              if (nacimiento && !clienta.fecha_nacimiento) cambios.fecha_nacimiento = nacimiento;
+              if (email) cambios.email = email;
+              if (Object.keys(cambios).length) await DB.actualizar('clientes', clienta.id, cambios);
+            }
             await DB.crear('evento_inscriptos', {
               evento_id: id, cliente_id: clienta.id, nombre, fecha_nacimiento: nacimiento,
               monto: Number(f.monto.value) || 0, fecha_inscripcion: f.fecha_inscripcion.value, estado_pago: f.estado_pago.value });

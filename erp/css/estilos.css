@@ -848,11 +848,19 @@ button { cursor: pointer; }
 .aviso-vencimiento b { font-weight: 600; }
 
 /* Eventos: formulario rápido de inscriptos */
-.form-inscripto { display: grid; grid-template-columns: minmax(160px, 2fr) minmax(140px, 1.3fr) repeat(4, minmax(110px, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 14px; }
+.form-inscripto { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-items: end; margin-bottom: 14px; }
 .form-inscripto label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--gris-texto); }
 .form-inscripto input, .form-inscripto select { border: 1px solid var(--gris-borde); border-radius: var(--radio-chico); padding: 8px 10px; min-height: 40px; background: var(--tarjeta); color: var(--texto); width: 100%; min-width: 0; }
 .form-inscripto .con-prefijo input { padding-left: 24px; }
 @media (max-width: 900px) { .form-inscripto { grid-template-columns: repeat(2, minmax(0, 1fr)); } .form-inscripto > input[name=nombre] { grid-column: 1 / -1; } }
+.form-inscripto > input[name=nombre] { grid-column: span 2; }
+
+/* ---------------- Mails de clientas ---------------- */
+.barra-mails { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.barra-mails label { display: flex; align-items: center; gap: 8px; }
+.barra-mails select { border: 1px solid var(--gris-borde); border-radius: var(--radio-chico); padding: 8px 10px; min-height: 40px; background: var(--tarjeta); color: var(--texto); }
+.caja-mails { width: 100%; border: 1px solid var(--gris-borde); border-radius: var(--radio-chico); padding: 10px 12px; background: var(--fondo, #fafafa); color: var(--texto); font: inherit; resize: vertical; }
+.input-mail { flex: 0 1 240px; min-width: 0; border: 1px solid var(--gris-borde); border-radius: var(--radio-chico); padding: 7px 10px; min-height: 38px; background: var(--tarjeta); color: var(--texto); }
 
 /* ---------------- Ficha de publicación (estilo Notion) ---------------- */
 .modal-ficha { max-width: 760px; }
