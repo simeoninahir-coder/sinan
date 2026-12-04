@@ -163,7 +163,7 @@
       contenedor: cuerpo, tabla: 'clientes', nombre: 'clienta', textoNuevo: 'Nueva clienta',
       async cargar() {
         const d = await cargarCRM();
-        d.clientes.sort((a, b) => b._total - a._total || a.nombre.localeCompare(b.nombre));
+        d.clientes.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
         if (abrir) { const id = abrir; abrir = null; setTimeout(() => abrirFicha(id, crud.recargar)); }
         return { filas: d.clientes, extra: d };
       },
@@ -255,6 +255,7 @@
 
   // ---------- Pestaña: mails ----------
   // Lista para cargar el mail de cada una y copiarlos todos juntos (ej: para invitar al próximo evento)
+  const ICONO_COPIAR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
   async function pestanaMails(cuerpo) {
     const [clientes, eventos, inscriptos] = await Promise.all([
       DB.listar('clientes', { orden: 'nombre' }), DB.listar('eventos', { orden: 'fecha', asc: false }),
@@ -270,7 +271,8 @@
       const sin = lista.filter((c) => !c.email);
       const mails = [...new Set(con.map((c) => c.email.trim()))].join(', ');
       const fila = (c) => `<li><span class="crece" style="font-weight:500">${U.esc(c.nombre)}</span>
-        <input type="email" class="input-mail" data-mail="${c.id}" value="${U.esc(c.email || '')}" placeholder="Escribí el mail" aria-label="Mail de ${U.esc(c.nombre)}"></li>`;
+        <input type="email" class="input-mail" data-mail="${c.id}" value="${U.esc(c.email || '')}" placeholder="Escribí el mail" aria-label="Mail de ${U.esc(c.nombre)}">
+        ${c.email ? `<button type="button" class="boton-icono boton-copiar" data-copiar="${U.esc(c.email)}" title="Copiar mail" aria-label="Copiar el mail de ${U.esc(c.nombre)}">${ICONO_COPIAR}</button>` : ''}</li>`;
       cuerpo.innerHTML = `
         <div class="barra-mails">
           <label>Ver <select data-filtro-mails aria-label="Qué clientas ver">
@@ -278,13 +280,8 @@
             ${conInscriptas.map((e) => `<option value="${e.id}" ${String(e.id) === filtro ? 'selected' : ''}>Inscriptas de ${U.esc(e.nombre)}</option>`).join('')}
           </select></label>
           <span class="muted">Tenés el mail de <b>${con.length}</b> de ${lista.length}</span>
+          ${con.length > 1 ? `<button type="button" class="boton-texto" data-copiar="${U.esc(mails)}">Copiar todos</button>` : ''}
         </div>
-        <section class="tarjeta separado">
-          <div class="tarjeta-cabecera"><h3 style="margin:0">Para copiar y pegar</h3>
-            <button type="button" class="boton boton-chico" data-copiar-mails ${con.length ? '' : 'disabled'}>Copiar mails</button></div>
-          <textarea class="caja-mails" readonly rows="3" aria-label="Mails para copiar">${U.esc(mails)}</textarea>
-          <p class="nota">Pegalos en el campo "Para" (o mejor en "CCO", así no ven el mail de las demás).</p>
-        </section>
         <div class="grilla grilla-2 separado">
           <section class="tarjeta"><h3>Sin mail (${sin.length})</h3>
             <p class="muted chico" style="margin-top:-6px">Escribí el mail y se guarda solo.</p>
@@ -310,10 +307,11 @@
       } catch (ex) { UI.error(ex); }
     };
     cuerpo.onclick = async (e) => {
-      if (!e.target.closest('[data-copiar-mails]')) return;
-      const caja = cuerpo.querySelector('.caja-mails');
-      try { await navigator.clipboard.writeText(caja.value); } catch { caja.select(); document.execCommand('copy'); }
-      UI.aviso('Mails copiados. Ahora pegalos en tu correo.');
+      const b = e.target.closest('[data-copiar]'); if (!b) return;
+      const texto = b.dataset.copiar;
+      try { await navigator.clipboard.writeText(texto); }
+      catch { const t = document.createElement('textarea'); t.value = texto; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+      UI.aviso(texto.includes(',') ? 'Mails copiados. Pegalos en tu correo (mejor en "CCO").' : 'Mail copiado');
     };
     dibujar();
   }

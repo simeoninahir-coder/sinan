@@ -7,7 +7,9 @@ App.registrar({
   id: 'reportes', titulo: 'Reportes', icono: 'reportes', grupo: 'admin',
   descripcion: 'Cómo viene el negocio, en gráficos.',
   async render(cont) {
-    const [v, eventos, movs] = await Promise.all([N.cargarVentas(), DB.listar('eventos', { orden: 'fecha' }), DB.listar('movimientos_financieros')]);
+    const [v, eventos, movs, inscriptos] = await Promise.all([N.cargarVentas(), DB.listar('eventos', { orden: 'fecha' }), DB.listar('movimientos_financieros'),
+      DB.listar('evento_inscriptos').catch(() => [])]);
+    const entradasEv = U.agrupar(inscriptos.filter((i) => i.estado_pago === 'Confirmado'), (i) => i.evento_id);
     const periodos = [
       { valor: 'anio', texto: 'Este año' },
       { valor: '6', texto: 'Últimos 6 meses' },
@@ -38,6 +40,7 @@ App.registrar({
       // Más vendidos: solo productos por unidad (sin lo mayorista)
       const porUnidades = prods.filter((p) => !p.mayorista).sort((a, b) => b.unidades - a.unidades || b.ingresos - a.ingresos);
       const top = porUnidades[0];
+      const gan = U.sumar(prods, (p) => p.ganancia);
 
       // Canales
       const canales = Object.entries(U.agrupar(pedidos, (p) => p.canal))
@@ -52,7 +55,7 @@ App.registrar({
       const movsEv = U.agrupar(movs.filter((m) => m.evento_id), (m) => m.evento_id);
       const evs = eventos.filter((e) => e.fecha >= desde && e.fecha <= hasta && e.fecha <= U.hoy() && e.estado !== 'Cancelado').map((e) => {
         const ms = movsEv[e.id] || [];
-        const res = U.sumar(ventasEv[e.id] || [], (p) => p.total) + U.sumar(ms.filter((m) => m.tipo === 'ingreso'), (m) => m.monto) - U.sumar(ms.filter((m) => m.tipo === 'egreso'), (m) => m.monto);
+        const res = U.sumar(ventasEv[e.id] || [], (p) => p.total) + U.sumar(entradasEv[e.id] || [], (i) => i.monto) + U.sumar(ms.filter((m) => m.tipo === 'ingreso'), (m) => m.monto) - U.sumar(ms.filter((m) => m.tipo === 'egreso'), (m) => m.monto);
         return { etiqueta: e.nombre, valor: res, extra: U.fecha(e.fecha) };
       });
 
@@ -70,19 +73,20 @@ App.registrar({
           ${UI.numeroDestacado('Ventas del período', U.pesos(total), `${pedidos.length} pedidos`)}
           ${UI.numeroDestacado('Producto más vendido', top ? U.esc(top.nombre) : '—', top ? `${top.unidades} unidades · ${U.pesos(top.ingresos)}` : '')}
           ${UI.numeroDestacado('Canal principal', canales[0] ? U.esc(canales[0].etiqueta) : '—', canales[0] ? `${U.porcentaje(total ? canales[0].valor / total * 100 : 0)} de las ventas` : '')}
-          ${UI.numeroDestacado('Ganancia bruta', U.pesos(U.sumar(prods, (p) => p.ganancia)), `margen ${U.porcentaje(U.margen(U.sumar(prods, (p) => p.ingresos), U.sumar(prods, (p) => p.costo)))} · ticket ${U.pesos(pedidos.length ? total / pedidos.length : 0)}`)}
+          ${UI.numeroDestacado('Ganancia de las ventas', U.pesos(gan), `de cada $ 100 que vendiste, te quedaron $ ${Math.round(total ? gan / total * 100 : 0)}`, 'ok')}
         </div>
         <div class="grilla grilla-2 separado">
-          <section class="tarjeta"><h2>Ventas por mes</h2>${UI.grafico.columnas(ventasMes)}</section>
-          <section class="tarjeta"><h2>Resultado por mes</h2><div data-resultado><div class="cargando-bloque">Cargando…</div></div>
-            <p class="muted chico" style="margin-bottom:0">Ventas + otros ingresos − gastos.</p></section>
+          <section class="tarjeta"><h2>Cuánto vendiste cada mes</h2>${UI.grafico.columnas(ventasMes)}</section>
+          <section class="tarjeta"><h2>Cuánto te quedó cada mes</h2><div data-resultado><div class="cargando-bloque">Cargando…</div></div>
+            <p class="muted chico" style="margin-bottom:0">Todo lo que entró (ventas, entradas de eventos…) menos todo lo que gastaste. Si la columna queda para abajo, en rojo, ese mes gastaste más de lo que entró.</p></section>
           <section class="tarjeta"><h2>Productos más vendidos <small class="muted chico">(por unidad)</small></h2>
             ${UI.grafico.barras(porUnidades.slice(0, 8).map((p) => ({ etiqueta: p.nombre, valor: p.unidades, extra: U.pesos(p.ingresos) })), { formato: (n) => n + ' u.' })}</section>
-          <section class="tarjeta"><h2>Ingresos por canal</h2>${UI.grafico.barras(canales)}</section>
+          <section class="tarjeta"><h2>Ventas por canal</h2>${UI.grafico.barras(canales)}</section>
           <section class="tarjeta"><h2>Ventas por medio de pago</h2>${UI.grafico.barras(medios)}</section>
-          <section class="tarjeta"><h2>Ganancia por producto</h2>
-            ${UI.grafico.barras(prods.slice(0, 8).map((p) => ({ etiqueta: p.nombre, valor: p.ganancia, extra: 'margen ' + U.porcentaje(p.margen) })))}</section>
-          <section class="tarjeta"><h2>Resultado por evento</h2>${UI.grafico.barras(evs, { vacio: 'No hubo eventos en este período.' })}</section>
+          <section class="tarjeta"><h2>Cuánto ganaste con cada producto</h2>
+            ${UI.grafico.barras(prods.slice(0, 8).map((p) => ({ etiqueta: p.nombre, valor: p.ganancia, extra: `vendiste ${U.pesos(p.ingresos)}` })))}</section>
+          <section class="tarjeta"><h2>Cuánto dejó cada evento</h2>${UI.grafico.barras(evs, { vacio: 'No hubo eventos en este período.' })}
+            <p class="muted chico" style="margin-bottom:0">Lo que entró en el evento (ventas y entradas) menos sus gastos.</p></section>
           <section class="tarjeta"><h2>Clientas que más compraron</h2>${UI.grafico.barras(clientas)}</section>
         </div>`;
       App.finanzasMensuales(meses).then((r) => {

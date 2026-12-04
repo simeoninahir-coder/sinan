@@ -257,6 +257,13 @@
   }
 
   const diasEsperando = (p) => Math.max(0, -U.diasHasta(p.fecha));
+  // "cargó …" solo se muestra si lo cargó otra persona (no la misma responsable, ej: pame = Pamela)
+  const cargoOtra = (p, x) => {
+    if (!p.cargado_por) return false;
+    const quien = U.normalizar(p.cargado_por.split('@')[0]);
+    const resp = p.responsable_id && x.personasId[p.responsable_id] ? U.normalizar(x.personasId[p.responsable_id].nombre) : '';
+    return !(resp && (resp.startsWith(quien) || quien.startsWith(resp)));
+  };
 
   App.registrar({
     id: 'ventas', titulo: 'Ventas', icono: 'ventas', grupo: 'ventas',
@@ -304,8 +311,13 @@
             { e: 'Por entregar', tono: 'atencion', icono: 'proveedores', txt: 'enviar o entregar' },
             { e: 'Por cobrar', tono: 'info', icono: 'finanzas', txt: 'falta el pago' }
           ].map((t) => ({ ...t, lista: grupo(t.e) }));
-          const val = filas.filter(N.pedidoValido);
-          const tot = U.sumar(val, (p) => p.total);
+          // Resumen del mes (el elegido en el filtro "Mes", o el actual): cuánto vendiste y cuánto te quedó
+          const mesFiltro = cont.querySelector('[data-filtro="mes"]')?.value;
+          const mes = mesFiltro || U.mes(U.hoy());
+          const delMes = todos.filter((p) => N.pedidoValido(p) && U.mes(p.fecha) === mes);
+          const vendido = U.sumar(delMes, (p) => p.total);
+          const ganancia = U.sumar(delMes, (p) => U.sumar(p.items, (i) => i.cantidad * (i.precio_unitario - (i.costo_unitario || 0))));
+          const productos = U.sumar(delMes, (p) => U.sumar(p.items, (i) => i.cantidad));
           return `<div class="semaforo">${tarjetas.map((t) => `
               <button type="button" class="semaforo-item tono-${t.lista.length ? t.tono : 'ok'}" data-ver-paso="${t.e}">
                 <span class="sf-icono" aria-hidden="true">${t.lista.length ? App.icono(t.icono) : '✓'}</span>
@@ -313,12 +325,17 @@
                 <span class="sf-texto"><b>${t.e}</b><small>${t.lista.length ? t.txt + (t.e === 'Por cobrar' ? ' · ' + U.pesos(U.sumar(t.lista, (p) => p.total)) : '') : 'nada pendiente'}</small></span>
               </button>`).join('')}
             </div>
-            <p class="muted chico" style="margin:10px 0 0">Lo filtrado: <b>${U.pesos(tot)}</b> en ${val.length} ${val.length === 1 ? 'pedido' : 'pedidos'} · ticket promedio ${U.pesos(val.length ? tot / val.length : 0)}</p>`;
+            <div class="resumen-mes">
+              <span class="rm-titulo">${U.nombreMes(mes)}</span>
+              <span><small>Ventas</small><b>${delMes.length}</b> <small>(${productos} ${productos === 1 ? 'producto' : 'productos'})</small></span>
+              <span><small>Vendiste</small><b>${U.pesos(vendido)}</b></span>
+              <span><small>Te quedó de ganancia</small><b class="rm-ganancia">${U.pesos(ganancia)}</b></span>
+            </div>`;
         },
         columnas: [
           { titulo: 'Pedido', valor: (p, x) => `<b>#${p.id}</b> · ${U.esc(N.nombreCliente(x.clientesId, p.cliente_id))}${p.historico ? ' ' + UI.etiqueta('Histórica', 'neutro') : ''}
               <br><small class="muted">${U.fecha(p.fecha)} · ${U.esc(p.canal)}${p.medio_pago ? ' · ' + U.esc(p.medio_pago) : ''}</small>
-              ${p.responsable_id || p.cargado_por ? `<br><small class="muted">${p.responsable_id && x.personasId[p.responsable_id] ? '' + U.esc(x.personasId[p.responsable_id].nombre) : ''}${p.cargado_por ? ` · cargó ${U.esc(p.cargado_por.split('@')[0])}` : ''}</small>` : ''}` },
+              ${p.responsable_id || p.cargado_por ? `<br><small class="muted">${p.responsable_id && x.personasId[p.responsable_id] ? '' + U.esc(x.personasId[p.responsable_id].nombre) : ''}${cargoOtra(p, x) ? ` · cargó ${U.esc(p.cargado_por.split('@')[0])}` : ''}</small>` : ''}` },
           { titulo: 'Productos', valor: (p, x) => p.items.map((i) => `${U.esc(x.productosId[i.producto_id]?.nombre || i.descripcion || '—')}${i.color !== 'Único' ? ` <small class="muted">(${U.esc(i.color)})</small>` : ''} ×${i.cantidad}`).join('<br>') },
           { titulo: 'Pasos', valor: (p) => N.pasosHTML(p, true) + (N.proximoPaso(p) && diasEsperando(p) > 2 ? `<small class="espera">hace ${diasEsperando(p)} días</small>` : '') },
           { titulo: 'Entrega', valor: (p) => p.envio_metodo ? `${U.esc(p.envio_metodo)}${p.envio_detalle ? `<br><small class="muted">${U.esc(p.envio_detalle)}</small>` : ''}` : '<span class="muted">—</span>' },

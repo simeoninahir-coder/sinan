@@ -95,11 +95,14 @@
         const ing = U.sumar(filas.filter((m) => !m._venta && m.tipo === 'ingreso'), (m) => m.monto);
         const egr = U.sumar(filas.filter((m) => m.tipo === 'egreso'), (m) => m.monto);
         const res = ven + ing - egr;
+        const entradas = U.sumar(filas.filter((m) => m._entrada), (m) => m.monto);
+        const anotado = U.sumar(filas.filter((m) => m._fijo), (m) => m.monto);
+        const cantVentas = filas.filter((m) => m._venta).length;
         return `<div class="grilla grilla-4">
-          ${UI.numeroDestacado('Ventas', U.pesos(ven), `${filas.filter((m) => m._venta).length} ventas`)}
-          ${UI.numeroDestacado('Otros ingresos', U.pesos(ing), U.sumar(filas.filter((m) => m._entrada), (m) => m.monto) ? `incluye entradas de eventos: ${U.pesos(U.sumar(filas.filter((m) => m._entrada), (m) => m.monto))}` : '')}
-          ${UI.numeroDestacado('Gastos', U.pesos(egr), U.sumar(filas.filter((m) => m._fijo), (m) => m.monto) ? `+ ${U.pesos(U.sumar(filas.filter((m) => m._fijo), (m) => m.monto))} anotado sin descontar` : '')}
-          ${UI.numeroDestacado('Resultado', U.pesos(res), 'ventas + ingresos − gastos', res >= 0 ? 'ok' : 'alerta')}
+          ${UI.numeroDestacado('Entró por ventas', U.pesos(ven), `${cantVentas} ${cantVentas === 1 ? 'venta' : 'ventas'}`)}
+          ${UI.numeroDestacado('Entró por otras cosas', U.pesos(ing), ing ? (entradas === ing ? 'entradas de eventos' : entradas ? `entradas de eventos ${U.pesos(entradas)} y otros` : 'plata que no viene de ventas') : 'ej: entradas de eventos')}
+          ${UI.numeroDestacado('Salió en gastos', U.pesos(egr), anotado ? `+ ${U.pesos(anotado)} anotado sin descontar` : 'compras, envíos, publicidad…')}
+          ${UI.numeroDestacado(res >= 0 ? 'Te quedó' : 'Te faltó', U.pesos(Math.abs(res)), res >= 0 ? 'lo que entró menos lo que salió' : 'gastaste más de lo que entró', res >= 0 ? 'ok' : 'alerta')}
         </div>`;
       },
       columnas: [

@@ -271,10 +271,10 @@
     barras(items, { formato = U.pesos, vacio = 'Sin datos para mostrar.' } = {}) {
       if (!items.length) return `<div class="vacio">${esc(vacio)}</div>`;
       const max = Math.max(...items.map((i) => Math.abs(i.valor)), 1);
-      return `<div class="grafico-barras">${items.map((i) => `
+      return `<div class="grafico-barras">${items.map((i, n) => `
         <div class="gb-fila" data-tip="${esc(i.etiqueta)}: ${esc(formato(i.valor))}${i.extra ? ' · ' + esc(i.extra) : ''}">
           <span class="gb-etiqueta">${esc(i.etiqueta)}</span>
-          <span class="gb-pista"><span class="gb-barra ${i.valor < 0 ? 'negativa' : ''}" style="width:${Math.max(2, Math.abs(i.valor) / max * 100)}%"></span></span>
+          <span class="gb-pista"><span class="gb-barra ${i.valor < 0 ? 'negativa' : ''}" style="width:${Math.max(3, Math.abs(i.valor) / max * 100)}%;--c:${UI.grafico.COLORES[n % UI.grafico.COLORES.length]};animation-delay:${n * 60}ms"></span></span>
           <span class="gb-valor">${esc(formato(i.valor))}</span>
         </div>`).join('')}</div>`;
     },
@@ -327,7 +327,10 @@
       }).join('');
       return `<div class="grafico-dona">
         <div class="gd-circulo">
-          <svg viewBox="0 0 120 120" role="img" aria-label="${esc(sub)}"><g transform="rotate(-90 60 60)">${arcos}</g></svg>
+          <svg viewBox="0 0 120 120" role="img" aria-label="${esc(sub)}">
+            <defs><radialGradient id="gd-brillo" cx="50%" cy="50%" r="50%"><stop offset="70%" stop-color="#fff" stop-opacity="0"/><stop offset="80%" stop-color="#fff" stop-opacity=".35"/><stop offset="92%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".18"/></radialGradient></defs>
+            <g transform="rotate(-90 60 60)" class="gd-arcos">${arcos}</g>
+            <circle cx="60" cy="60" r="50" fill="url(#gd-brillo)" pointer-events="none"/></svg>
           <div class="gd-centro"><b>${esc(centro)}</b><small>${esc(sub)}</small></div>
         </div>
         <ul class="gd-leyenda">${items.map((i) => `<li><i style="background:${i.color}"></i><span>${esc(i.etiqueta)}<small>${esc(formato(i.valor))} · ${Math.round(i.valor / total * 100)} %</small></span></li>`).join('')}</ul>
@@ -342,11 +345,15 @@
       const min = Math.min(...items.map((i) => Math.min(0, i.valor)), 0);
       const rango = (max - min) || 1;
       const cero = (max / rango) * 100; // % desde arriba donde está el cero
+      // Número corto arriba de cada columna (ej: $177k)
+      const corto = formato === U.pesos
+        ? (v) => (v < 0 ? '−' : '') + (Math.abs(v) >= 1e6 ? '$' + U.numero(Math.round(Math.abs(v) / 1e5) / 10) + 'M' : Math.abs(v) >= 1e3 ? '$' + Math.round(Math.abs(v) / 1e3) + 'k' : '$' + Math.round(Math.abs(v)))
+        : formato;
       return `<div class="grafico-columnas" style="--cero:${cero}%">
-        ${items.map((i) => {
+        ${items.map((i, n) => {
           const alto = Math.abs(i.valor) / rango * 100;
           return `<div class="gc-col" data-tip="${esc(i.etiqueta)}: ${esc(formato(i.valor))}">
-            <div class="gc-area"><span class="gc-barra ${i.valor < 0 ? 'negativa' : ''}" style="height:${Math.max(i.valor ? 1.5 : 0, alto)}%;${i.valor < 0 ? `top:${cero}%` : `bottom:${100 - cero}%`}"></span></div>
+            <div class="gc-area"><span class="gc-barra ${i.valor < 0 ? 'negativa' : ''}" style="height:${Math.max(i.valor ? 1.5 : 0, alto)}%;${i.valor < 0 ? `top:${cero}%` : `bottom:${100 - cero}%`};animation-delay:${n * 50}ms">${i.valor ? `<em class="gc-valor">${esc(corto(i.valor))}</em>` : ''}</span></div>
             <span class="gc-etiqueta">${esc(i.etiqueta)}</span></div>`;
         }).join('')}
       </div>

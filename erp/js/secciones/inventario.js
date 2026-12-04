@@ -263,7 +263,9 @@
             return `<span class="stock-color est-${est}"><i style="background:${N.colorHex(s.color)}"></i>${U.esc(s.color === 'Único' ? 'Stock' : s.color)} <b>${s.cantidad}</b></span>`;
           }).join('') : '—' },
         { titulo: 'Precio', clase: 'num', valor: (p) => U.pesos(p.precio) },
-        { titulo: 'Costo · margen', clase: 'num', valor: (p) => `${U.pesos(p.costo)}<br><small class="muted">${p._margen === null ? '—' : 'margen ' + U.porcentaje(p._margen)}</small>` },
+        { titulo: 'Ganás por unidad', clase: 'num', valor: (p) => p.costo > 0 && p.precio > 0
+          ? `<b class="${p.precio - p.costo >= 0 ? 'texto-ok' : 'texto-alerta'}">${U.pesos(p.precio - p.costo)}</b>`
+          : '<span class="muted">—</span>' },
       ],
       campos: (fila) => camposProducto(fila),
       alArmar: (form, fila, x) => {
