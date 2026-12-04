@@ -265,62 +265,95 @@
     `<div class="tarjeta dato ${tono ? 'dato-' + tono : ''}"><span class="dato-titulo">${esc(titulo)}</span>
       <strong class="dato-valor">${valor}</strong>${detalle ? `<span class="dato-detalle">${detalle}</span>` : ''}</div>`;
 
-  // ---------- Gráficos simples (barras hechas con HTML) ----------
+  // ---------- Gráficos (estilo infografía, en tonos celestes) ----------
+  // Número corto para poner arriba de columnas y puntos (ej: $177k)
+  const cortoPesos = (v) => (v < 0 ? '−' : '') + (Math.abs(v) >= 1e6 ? '$' + U.numero(Math.round(Math.abs(v) / 1e5) / 10) + 'M' : Math.abs(v) >= 1e3 ? '$' + Math.round(Math.abs(v) / 1e3) + 'k' : '$' + Math.round(Math.abs(v)));
+  let idGrafico = 0;
+  const tablaPlegable = (items, formato) => `<details class="ver-tabla"><summary>Ver en tabla</summary>
+    <table class="tabla tabla-mini"><tbody>${items.map((i) => `<tr><td>${esc(i.etiqueta)}</td><td class="num">${esc(formato(i.valor))}</td></tr>`).join('')}</tbody></table></details>`;
+
   UI.grafico = {
-    // Barras horizontales con el valor escrito al final
-    barras(items, { formato = U.pesos, vacio = 'Sin datos para mostrar.' } = {}) {
+    // Paleta de celestes y azules (cada categoría con su tono)
+    COLORES: ['#38bdf8', '#3b6ff0', '#2dd4bf', '#a5b4fc', '#7dd3fc', '#1e5bb8'],
+
+    // Barras horizontales tipo "píldora" con brillo y el % del total en un circulito
+    barras(items, { formato = U.pesos, vacio = 'Sin datos para mostrar.', porcentaje = true } = {}) {
       if (!items.length) return `<div class="vacio">${esc(vacio)}</div>`;
       const max = Math.max(...items.map((i) => Math.abs(i.valor)), 1);
-      return `<div class="grafico-barras">${items.map((i, n) => `
-        <div class="gb-fila" data-tip="${esc(i.etiqueta)}: ${esc(formato(i.valor))}${i.extra ? ' · ' + esc(i.extra) : ''}">
+      const total = U.sumar(items, (i) => i.valor);
+      const conPct = porcentaje && items.length > 1 && items.every((i) => i.valor >= 0) && total > 0;
+      const C = UI.grafico.COLORES;
+      return `<div class="grafico-barras ${conPct ? 'con-pct' : ''}">${items.map((i, n) => `
+        <div class="gb-fila" style="--c:${i.valor < 0 ? 'var(--negativo-barra)' : C[n % C.length]}" data-tip="${esc(i.etiqueta)}: ${esc(formato(i.valor))}${i.extra ? ' · ' + esc(i.extra) : ''}">
           <span class="gb-etiqueta">${esc(i.etiqueta)}</span>
-          <span class="gb-pista"><span class="gb-barra ${i.valor < 0 ? 'negativa' : ''}" style="width:${Math.max(3, Math.abs(i.valor) / max * 100)}%;--c:${UI.grafico.COLORES[n % UI.grafico.COLORES.length]};animation-delay:${n * 60}ms"></span></span>
+          <span class="gb-pista"><span class="gb-barra ${i.valor < 0 ? 'negativa' : ''}" style="width:${Math.max(4, Math.abs(i.valor) / max * 100)}%;animation-delay:${n * 70}ms"></span></span>
+          ${conPct ? `<span class="gb-pct">${Math.round(i.valor / total * 100)}%</span>` : ''}
           <span class="gb-valor">${esc(formato(i.valor))}</span>
         </div>`).join('')}</div>`;
     },
-    // Líneas suaves (ej: ventas vs. gastos por mes). series: [{ nombre, valores: [], color }]
-    lineas(etiquetas, series, { formato = U.pesos, alto = 230 } = {}) {
-      if (!etiquetas.length) return '<div class="vacio">Sin datos para mostrar.</div>';
-      const todos = series.flatMap((s) => s.valores);
-      const max = Math.max(...todos, 1) * 1.1;
-      const W = 600, H = 200, n = etiquetas.length;
-      const x = (i) => (n === 1 ? W / 2 : (i / (n - 1)) * W);
-      const y = (v) => H - (v / max) * H;
-      // Curva suave que pasa por todos los puntos
-      const camino = (vals) => vals.map((v, i) => {
-        if (i === 0) return `M${x(0)},${y(v)}`;
-        const x0 = x(i - 1), y0 = y(vals[i - 1]), x1 = x(i), y1 = y(v), cx = (x1 - x0) / 2;
+
+    // Área con línea brillante y el valor en cada punto. items: [{ etiqueta, valor }]
+    area(items, { formato = U.pesos, vacio = 'Sin datos para mostrar.' } = {}) {
+      if (!items.length) return `<div class="vacio">${esc(vacio)}</div>`;
+      const id = 'ga' + (++idGrafico);
+      const max = Math.max(...items.map((i) => i.valor), 1) * 1.18;
+      const W = 600, H = 200, n = items.length;
+      const x = (k) => (n === 1 ? W / 2 : 14 + (k / (n - 1)) * (W - 28));
+      const y = (v) => H - (Math.max(0, v) / max) * H;
+      const linea = items.map((it, k) => {
+        if (k === 0) return `M${x(0)},${y(it.valor)}`;
+        const x0 = x(k - 1), y0 = y(items[k - 1].valor), x1 = x(k), y1 = y(it.valor), cx = (x1 - x0) / 2;
         return `C${x0 + cx},${y0} ${x1 - cx},${y1} ${x1},${y1}`;
       }).join(' ');
-      const marcas = [0, .25, .5, .75, 1].map((f) => max / 1.1 * f);
-      const abreviar = (v) => (v >= 1e6 ? '$' + U.numero(v / 1e6) + 'M' : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'k' : '$' + Math.round(v));
-      return `<div class="grafico-lineas">
-        <div class="gl-leyenda">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.nombre)}</span>`).join('')}</div>
-        <div class="gl-cuerpo" style="height:${alto}px">
-          <div class="gl-ejey">${marcas.slice().reverse().map((m) => `<span>${abreviar(m)}</span>`).join('')}</div>
-          <div class="gl-zona">
-            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-              ${marcas.map((m) => `<line x1="0" x2="${W}" y1="${y(m)}" y2="${y(m)}" class="gl-grilla"/>`).join('')}
-              <defs><linearGradient id="gl-relleno" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${series[0].color}" stop-opacity=".22"/><stop offset="1" stop-color="${series[0].color}" stop-opacity="0"/></linearGradient></defs>
-              <path d="${camino(series[0].valores)} L${x(n - 1)},${H} L${x(0)},${H} Z" fill="url(#gl-relleno)"/>
-              ${series.map((s) => `<path d="${camino(s.valores)}" fill="none" stroke="${s.color}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`).join('')}
-            </svg>
-            <div class="gl-columnas">${etiquetas.map((e, i) => `<span data-tip="${esc(e)}: ${series.map((s) => `${s.nombre} ${formato(s.valores[i])}`).join(' · ')}"></span>`).join('')}</div>
-          </div>
+      const corto = formato === U.pesos ? cortoPesos : formato;
+      return `<div class="grafico-area">
+        <div class="ga-zona">
+          <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="${id}r" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".7"/><stop offset=".6" stop-color="#3b6ff0" stop-opacity=".25"/><stop offset="1" stop-color="#3b6ff0" stop-opacity=".03"/></linearGradient>
+              <linearGradient id="${id}l" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#3b6ff0"/></linearGradient>
+            </defs>
+            ${[.25, .5, .75].map((f) => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" class="ga-grilla"/>`).join('')}
+            <path d="${linea} L${x(n - 1)},${H} L${x(0)},${H} Z" fill="url(#${id}r)"/>
+            <path d="${linea}" fill="none" stroke="url(#${id}l)" stroke-width="3.5" vector-effect="non-scaling-stroke" stroke-linecap="round" class="ga-linea"/>
+          </svg>
+          ${items.map((it, k) => `<span class="ga-punto ${it.valor ? '' : 'cero'}" style="left:${x(k) / W * 100}%;bottom:${(H - y(it.valor)) / H * 100}%" data-tip="${esc(it.etiqueta)}: ${esc(formato(it.valor))}">${it.valor ? `<em>${esc(corto(it.valor))}</em>` : ''}</span>`).join('')}
         </div>
-        <div class="gl-ejex">${etiquetas.map((e) => `<span>${esc(e)}</span>`).join('')}</div>
+        <div class="ga-ejex">${items.map((it, k) => `<span style="left:${x(k) / W * 100}%">${esc(it.etiqueta)}</span>`).join('')}</div>
+      </div>${tablaPlegable(items, formato)}`;
+    },
+
+    // Anillo de porcentaje con brillo (ej: de cada $100, te quedaron $33)
+    anillo(pct, { centro = null, titulo = '', detalle = '', color = '#38bdf8' } = {}) {
+      const id = 'gr' + (++idGrafico);
+      const p = Math.max(0, Math.min(100, pct || 0));
+      const R = 40, C = 2 * Math.PI * R;
+      return `<div class="grafico-anillo">
+        <div class="gr-circulo">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs><linearGradient id="${id}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#bae6fd"/><stop offset=".5" stop-color="${color}"/><stop offset="1" stop-color="#3b6ff0"/></linearGradient></defs>
+            <circle cx="50" cy="50" r="${R}" class="gr-pista"/>
+            <circle cx="50" cy="50" r="${R}" fill="none" stroke="url(#${id})" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="${C * p / 100} ${C}" transform="rotate(-90 50 50)" class="gr-arco" style="--largo:${C}"/>
+          </svg>
+          <b class="gr-centro">${centro === null ? Math.round(p) + '%' : esc(centro)}</b>
+        </div>
+        ${titulo ? `<div class="gr-texto"><b>${esc(titulo)}</b>${detalle ? `<small>${detalle}</small>` : ''}</div>` : ''}
       </div>`;
     },
+
     // Dona con el total en el centro. items: [{ etiqueta, valor, color }]
     dona(items, { centro = '', sub = '', formato = U.pesos } = {}) {
       const total = U.sumar(items, (i) => i.valor);
       if (!total) return '<div class="vacio">Sin datos para este mes.</div>';
+      const C0 = UI.grafico.COLORES;
       const R = 42, C = 2 * Math.PI * R;
+      const hueco = items.length > 1 ? 3 : 0;
       let acum = 0;
-      const arcos = items.map((i) => {
+      const arcos = items.map((i, n) => {
         const largo = (i.valor / total) * C;
-        const arco = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${i.color}" stroke-width="16"
-          stroke-dasharray="${Math.max(0, largo - 2)} ${C}" stroke-dashoffset="${-acum}" stroke-linecap="butt"
+        const arco = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${i.color || C0[n % C0.length]}" stroke-width="15"
+          stroke-dasharray="${Math.max(0.5, largo - hueco)} ${C}" stroke-dashoffset="${-acum}" stroke-linecap="${items.length > 1 ? 'round' : 'butt'}"
           data-tip="${esc(i.etiqueta)}: ${esc(formato(i.valor))} (${Math.round(i.valor / total * 100)} %)"/>`;
         acum += largo;
         return arco;
@@ -328,27 +361,22 @@
       return `<div class="grafico-dona">
         <div class="gd-circulo">
           <svg viewBox="0 0 120 120" role="img" aria-label="${esc(sub)}">
-            <defs><radialGradient id="gd-brillo" cx="50%" cy="50%" r="50%"><stop offset="70%" stop-color="#fff" stop-opacity="0"/><stop offset="80%" stop-color="#fff" stop-opacity=".35"/><stop offset="92%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".18"/></radialGradient></defs>
-            <g transform="rotate(-90 60 60)" class="gd-arcos">${arcos}</g>
-            <circle cx="60" cy="60" r="50" fill="url(#gd-brillo)" pointer-events="none"/></svg>
+            <circle cx="60" cy="60" r="${R}" class="gd-pista"/>
+            <g transform="rotate(-90 60 60)" class="gd-arcos">${arcos}</g></svg>
           <div class="gd-centro"><b>${esc(centro)}</b><small>${esc(sub)}</small></div>
         </div>
-        <ul class="gd-leyenda">${items.map((i) => `<li><i style="background:${i.color}"></i><span>${esc(i.etiqueta)}<small>${esc(formato(i.valor))} · ${Math.round(i.valor / total * 100)} %</small></span></li>`).join('')}</ul>
+        <ul class="gd-leyenda">${items.map((i, n) => `<li style="--c:${i.color || C0[n % C0.length]}"><span class="gd-pct">${Math.round(i.valor / total * 100)}%</span><span>${esc(i.etiqueta)}<small>${esc(formato(i.valor))}</small></span></li>`).join('')}</ul>
       </div>`;
     },
-    // Colores de la paleta Sinan para categorías (en orden fijo)
-    COLORES: ['#477ab3', '#9cc9e8', '#c9a27e', '#2f8f9d', '#e3b7a0', '#8aa1b4'],
-    // Columnas verticales (admite negativos) + tabla de datos plegable
-    columnas(items, { formato = U.pesos, vacio = 'Sin datos para mostrar.', titulo = 'Valor' } = {}) {
+
+    // Columnas verticales con brillo (admite negativos, en coral) + número arriba + tabla plegable
+    columnas(items, { formato = U.pesos, vacio = 'Sin datos para mostrar.' } = {}) {
       if (!items.length) return `<div class="vacio">${esc(vacio)}</div>`;
       const max = Math.max(...items.map((i) => Math.max(0, i.valor)), 0);
       const min = Math.min(...items.map((i) => Math.min(0, i.valor)), 0);
       const rango = (max - min) || 1;
       const cero = (max / rango) * 100; // % desde arriba donde está el cero
-      // Número corto arriba de cada columna (ej: $177k)
-      const corto = formato === U.pesos
-        ? (v) => (v < 0 ? '−' : '') + (Math.abs(v) >= 1e6 ? '$' + U.numero(Math.round(Math.abs(v) / 1e5) / 10) + 'M' : Math.abs(v) >= 1e3 ? '$' + Math.round(Math.abs(v) / 1e3) + 'k' : '$' + Math.round(Math.abs(v)))
-        : formato;
+      const corto = formato === U.pesos ? cortoPesos : formato;
       return `<div class="grafico-columnas" style="--cero:${cero}%">
         ${items.map((i, n) => {
           const alto = Math.abs(i.valor) / rango * 100;
@@ -356,12 +384,11 @@
             <div class="gc-area"><span class="gc-barra ${i.valor < 0 ? 'negativa' : ''}" style="height:${Math.max(i.valor ? 1.5 : 0, alto)}%;${i.valor < 0 ? `top:${cero}%` : `bottom:${100 - cero}%`};animation-delay:${n * 50}ms">${i.valor ? `<em class="gc-valor">${esc(corto(i.valor))}</em>` : ''}</span></div>
             <span class="gc-etiqueta">${esc(i.etiqueta)}</span></div>`;
         }).join('')}
-      </div>
-      <details class="ver-tabla"><summary>Ver en tabla</summary>
-        <table class="tabla tabla-mini"><tbody>${items.map((i) => `<tr><td>${esc(i.etiqueta)}</td><td class="num">${esc(formato(i.valor))}</td></tr>`).join('')}</tbody></table>
-      </details>`;
+      </div>${tablaPlegable(items, formato)}`;
     }
   };
+  // Compatibilidad: "lineas" (varias series) ahora se dibuja como área con la primera serie
+  UI.grafico.lineas = (etiquetas, series, op = {}) => UI.grafico.area(etiquetas.map((e, k) => ({ etiqueta: e, valor: series[0].valores[k] })), op);
 
   // Globito con el dato al pasar el mouse (o tocar) un gráfico
   document.addEventListener('DOMContentLoaded', () => {
