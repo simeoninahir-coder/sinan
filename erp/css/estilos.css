@@ -852,6 +852,7 @@ button { cursor: pointer; }
 .filtro-canal button.activo { background: var(--azul); border-color: var(--azul); color: #fff; }
 .filtro-canal button.activo span { background: rgba(255, 255, 255, .25); }
 .cal-pub[data-canal="Canal WA"]::before, .cal-pub[data-canal="Ambos"]::before { content: "WA"; display: inline-block; font-size: 10px; font-weight: 600; line-height: 1.5; color: #fff; background: #2f7d4f; border-radius: 4px; padding: 0 4px; margin-right: 5px; vertical-align: 1px; }
+.cal-pub[data-canal="TikTok"]::before { content: "TT"; display: inline-block; font-size: 10px; font-weight: 600; line-height: 1.5; color: #fff; background: #111; border-radius: 4px; padding: 0 4px; margin-right: 5px; vertical-align: 1px; box-shadow: -1px 0 0 #25f4ee, 1px 0 0 #fe2c55; }
 .cal-pub[data-canal="Ambos"]::before { content: "IG+WA"; }
 @media (max-width: 760px) { .cal-pub::before { display: none !important; } .filtro-canal button { padding: 7px 12px; } }
 

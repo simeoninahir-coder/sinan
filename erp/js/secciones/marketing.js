@@ -205,8 +205,8 @@
     // Filtro por canal (se recuerda en este navegador). Lo de "Ambos" aparece en los dos.
     let canal = 'Todo';
     try { canal = localStorage.getItem('filtroCanalContenido') || 'Todo'; } catch (e) { /* sin almacenamiento */ }
-    const FILTROS = ['Todo', 'Instagram', 'Canal WA'];
-    const pasaFiltro = (p, c) => c === 'Todo' || p.canal === c || p.canal === 'Ambos';
+    const FILTROS = ['Todo', 'Instagram', 'TikTok', 'Canal WA'];
+    const pasaFiltro = (p, c) => c === 'Todo' || p.canal === c || (p.canal === 'Ambos' && c !== 'TikTok');
     async function dibujar() {
       const [pubs, pilares, eventos, propias, clientes] = await Promise.all([DB.listar('publicaciones', { orden: 'fecha' }), DB.listar('pilares_contenido'),
         DB.listar('eventos').catch(() => []), DB.listar('fechas_importantes', { orden: 'fecha' }).catch(() => []), DB.listar('clientes').catch(() => [])]);
@@ -262,7 +262,7 @@
         dibujar();
       });
       // Nueva publicación en un día: toma el canal que se está viendo
-      const nueva = (fecha) => abrirPublicacion(null, { fecha, canal: canal === 'Todo' ? 'Instagram' : canal, formato: canal === 'Canal WA' ? 'Mensaje' : 'Historia' }, pilares, dibujar);
+      const nueva = (fecha) => abrirPublicacion(null, { fecha, canal: canal === 'Todo' ? 'Instagram' : canal, formato: canal === 'Canal WA' ? 'Mensaje' : canal === 'TikTok' ? 'Video' : 'Historia' }, pilares, dibujar);
       cuerpo.querySelectorAll('[data-mes]').forEach((b) => b.onclick = () => {
         const f = new Date(a, m - 1 + Number(b.dataset.mes), 1); mes = U.isoDeFecha(f).slice(0, 7); dibujar();
       });

@@ -17,7 +17,7 @@
   N.origenDeCanal = (canal) => (N.ORIGENES.includes(canal) ? canal : null);
   N.canalDeOrigen = (origen) => (N.CANALES.includes(origen) ? origen : 'Instagram');
   // Dónde sale cada contenido
-  N.CANALES_CONTENIDO = ['Instagram', 'Canal WA', 'Ambos'];
+  N.CANALES_CONTENIDO = ['Instagram', 'TikTok', 'Canal WA', 'Ambos'];   // Ambos = Instagram + Canal WA
   N.TIPOS_EVENTO = ['Encuentro', 'Feria', 'Taller', 'Otro'];
   N.ETIQUETAS_CLIENTE = ['VIP', 'Mayorista', 'Familia', 'Amiga', 'Influencer', 'Compañera de trabajo'];
   N.TIPOS_INTERACCION = ['WhatsApp', 'Instagram', 'Llamada', 'En persona', 'Mail'];
