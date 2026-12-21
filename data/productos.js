@@ -20,7 +20,6 @@ window.SINAN_DATA = {
     { id: 'mochilas',   nombre: 'Mochilas',   descripcion: 'Cómodas, organizadas, listas para tu día.' },
     { id: 'carteras',   nombre: 'Carteras',   descripcion: 'Compañeras de salidas, citas y momentos especiales.' },
     { id: 'billeteras', nombre: 'Billeteras', descripcion: 'Lo justo y necesario, siempre a mano.' },
-    { id: 'llaveros',   nombre: 'Llaveros',   descripcion: 'Detalles que hacen la diferencia.' },
     { id: 'accesorios', nombre: 'Accesorios', descripcion: 'Esos toques especiales para vos o para regalar.' },
     { id: 'ofertas',    nombre: 'Ofertas',    descripcion: 'Lindos productos a un precio especial.' }
   ],
@@ -56,6 +55,12 @@ window.SINAN_DATA = {
       texto: 'Mi mejor amiga me regaló una mochila de Sinan y la uso para el trabajo, la amooo',
       autor: 'Dai F.',
       producto: 'Mochila Zafira'
+    },
+    {
+      estrellas: 5,
+      texto: 'Me encantó la bille, súper canchera, versátil, entra en todos lados.',
+      autor: 'Giovanna A.',
+      producto: 'Billetera Kaira'
     }
   ],
 
@@ -67,7 +72,7 @@ window.SINAN_DATA = {
       precio: 14500,
       destacado: true,
       descripcion: 'De material sintético resistente, con un diseño moderno en relieve. Compacta, práctica y con todo organizado para tu día.',
-      stock: 2,
+      stock: 3,
       imagenes: ['assets/productos/billetera-kaira-1.jpg'],
       colores: [
         { nombre: 'Negro', hex: '#1A1A1A', imagenes: ['assets/productos/billetera-kaira-1.jpg', 'assets/productos/billetera-kaira-negro-2.jpg', 'assets/productos/billetera-kaira-colores.jpg'] },
@@ -80,7 +85,7 @@ window.SINAN_DATA = {
       categoria: 'billeteras',
       precio: 14500,
       descripcion: 'Nylon resistente y súper liviana. Chiquita, cómoda y perfecta para el día a día.',
-      stock: 2,
+      stock: 1,
       imagenes: ['assets/productos/billetera-kira-1.jpg', 'assets/productos/billetera-kira-2.jpg', 'assets/productos/billetera-kira-3.jpg']
     },
     {
@@ -91,16 +96,6 @@ window.SINAN_DATA = {
       descripcion: 'Eco cuero con cierre. Seis compartimientos para tarjetas y dos para billetes.',
       stock: 2,
       imagenes: ['assets/productos/billetera-pocket-0.jpg', 'assets/productos/billetera-pocket-1.jpg', 'assets/productos/billetera-pocket-2.jpg']
-    },
-    {
-      id: 'bolso-cielo',
-      pagina: 'productos/bolso-cielo.html',
-      nombre: 'Bolso Cielo',
-      categoria: 'bolsos',
-      precio: 36700,
-      descripcion: 'Un bolso que se adapta a tu movimiento. Dos compartimentos principales con cierre, espacio para zapatillas y bolsillos para lo esencial.',
-      stock: 1,
-      imagenes: ['assets/productos/bolso-cielo-1.jpg', 'assets/productos/bolso-cielo-2.jpg', 'assets/productos/bolso-cielo-3.jpg', 'assets/productos/bolso-cielo-4.jpg']
     },
     {
       id: 'tote-bag-lienzo',
@@ -174,24 +169,6 @@ window.SINAN_DATA = {
       imagenes: ['assets/productos/mini-bag-lucy-1.jpg', 'assets/productos/mini-bag-lucy-2.jpg']
     },
     {
-      id: 'llavero-doni',
-      nombre: 'Llavero Doni',
-      categoria: 'llaveros',
-      precio: 5600,
-      descripcion: 'Disponible en rosa y beige. Ideal para regalar.',
-      stock: 2,
-      imagenes: ['assets/productos/llavero-doni-1.jpg', 'assets/productos/llavero-doni-2.jpg']
-    },
-    {
-      id: 'llavero-lua',
-      nombre: 'Llavero Lua',
-      categoria: 'llaveros',
-      precio: 5600,
-      descripcion: 'Disponible en negro y rosa. Pequeñito y con onda.',
-      stock: 2,
-      imagenes: ['assets/productos/llavero-lua-1.jpg', 'assets/productos/llavero-lua-2.jpg', 'assets/productos/llavero-lua-3.jpg', 'assets/productos/llavero-lua-4.jpg']
-    },
-    {
       id: 'neceser',
       nombre: 'Neceser',
       categoria: 'accesorios',
@@ -201,22 +178,13 @@ window.SINAN_DATA = {
       imagenes: ['assets/productos/neceser-1.jpg']
     },
     {
-      id: 'funda-de-saten',
-      nombre: 'Funda de satén',
-      categoria: 'accesorios',
-      precio: 8000,
-      descripcion: 'Cuida tu pelo y piel mientras dormís. Reduce el frizz, evita marcas y mantiene la hidratación.',
-      stock: 1,
-      imagenes: ['assets/productos/funda-saten-1.jpg']
-    },
-    {
       id: 'bolso-rufina',
       nombre: 'Bolso Rufina',
       categoria: 'bolsos',
       precio: 37500,
       destacado: true,
       descripcion: 'Bolso deportivo de nylon resistente, 32 litros (50x28x23 cm), tres compartimentos internos, correa ajustable y desmontable, plegable. Violeta liso.',
-      stock: 2,
+      stock: 1,
       nuevo: true,
       imagenes: ['assets/productos/bolso-rufina-1.jpg', 'assets/productos/bolso-rufina-2.jpg', 'assets/productos/bolso-rufina-3.jpg', 'assets/productos/bolso-rufina-4.jpg', 'assets/productos/bolso-rufina-5.jpg', 'assets/productos/bolso-rufina-6.jpg']
     },

@@ -40,11 +40,12 @@
 
   /* ===== Precio y stock ===== */
   function iniciarPrecioYStock() {
-    if (!producto) return;
     var precioEl = $('#pg-price');
-    if (precioEl) precioEl.textContent = formatearPrecio(producto.precio);
+    if (precioEl && producto) precioEl.textContent = formatearPrecio(producto.precio);
 
-    var stock = typeof producto.stock === 'number' ? producto.stock : null;
+    // Si el producto ya no está en el catálogo, la página queda como "sin stock"
+    var stock = producto ? (typeof producto.stock === 'number' ? producto.stock : null) : 0;
+    if (!producto && precioEl) precioEl.hidden = true;
     $$('.js-stock-badge').forEach(function (badge) {
       if (stock === 0) {
         badge.textContent = 'Sin stock por ahora';
@@ -77,7 +78,7 @@
     return 'https://wa.me/' + numero + '?text=' + encodeURIComponent(msg);
   }
   function actualizarWhatsApp() {
-    if (producto && producto.stock === 0) return;
+    if (!producto || producto.stock === 0) return;
     $$('[data-wa-cta]').forEach(function (a) { a.href = urlWhatsApp(); });
   }
 
