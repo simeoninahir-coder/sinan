@@ -48,7 +48,9 @@ export async function onRequestPost(context) {
     });
 
     if (!brevoRes.ok) {
-      return jsonResponse(502, { ok: false, error: 'No se pudo enviar el mail' });
+      const detalle = (await brevoRes.text().catch(() => '')).slice(0, 300);
+      console.error('Brevo ' + brevoRes.status + ': ' + detalle);
+      return jsonResponse(502, { ok: false, error: 'No se pudo enviar el mail', brevo: brevoRes.status, detalle: detalle });
     }
 
     return jsonResponse(200, { ok: true });
