@@ -2554,42 +2554,12 @@ h1 em, h2 em, h3 em {
   overflow: hidden;
 }
 
-.verano-card__img > img,
-.verano-card__tira img {
+.verano-card__img > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
   max-width: none;
-}
-
-.verano-card__trio {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
-  height: 100%;
-}
-
-.verano-card__tira {
-  display: block;
-  overflow: hidden;
-  height: 100%;
-}
-
-.verano-card__tag {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  background: var(--color-azul-deep);
-  color: var(--color-blanco);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  transform: rotate(-3deg);
-  box-shadow: 0 4px 14px rgba(33, 60, 89, 0.28);
 }
 
 .verano-card__body {

@@ -68,25 +68,21 @@ window.SINAN_DATA = {
   verano: [
     {
       producto: 'bolso-rufina',
-      etiqueta: 'Escapadas',
       texto: 'Llevá este bolso a las vacaciones, a un camping o a una escapada sin problema de que se te ensucie: tiene base de plástico.'
     },
     {
       producto: 'neceser-celeste',
-      fotosDe: ['neceser-celeste', 'neceser-rosita', 'neceser-negro'],
       nombre: 'Neceser Lua 3 en 1',
-      etiqueta: '3 colores',
+      elegirColor: true,
       texto: 'Tres neceser en uno para llevar todas tus cosas ordenadas, en el viaje o en el día a día.'
     },
     {
       producto: 'tote-bag-lienzo',
-      etiqueta: 'Playa y ciudad',
       texto: 'Lienzo natural, liviana y fresca. Para llevar lo del día con onda, vayas a donde vayas.'
     },
     {
       producto: 'mochila-lira-beige',
       nombre: 'Mochila Lira',
-      etiqueta: 'Todo en su lugar',
       texto: 'Para estar cómoda y tener todo en su lugar: compartimiento con separador, bolsillos y tiras regulables.'
     }
   ],
