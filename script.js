@@ -60,15 +60,44 @@
 
   // ===== DESTACADOS =====
   function renderDestacados() {
-    var grid = $('#destacados-grid');
+    var grid = $('#verano-grid');
+    var sec = $('#destacados');
     if (!grid || !DATA.productos) return;
-    var destacados = DATA.productos.filter(function (p) { return p.destacado === true; });
-    if (destacados.length === 0) {
-      var sec = $('#destacados');
-      if (sec) sec.style.display = 'none';
-      return;
-    }
-    renderProductosEn(grid, destacados);
+    function buscar(id) { return DATA.productos.find(function (x) { return x.id === id; }); }
+    var cards = (DATA.verano || []).map(function (v) {
+      var p = buscar(v.producto);
+      if (!p) return '';
+      var ids = (v.fotosDe && v.fotosDe.length > 1) ? v.fotosDe : [v.producto];
+      var trio = ids.length > 1;
+      var fotos = ids.map(function (id) { var q = buscar(id); return q ? { id: id, src: fotosProducto(q)[0], nombre: q.nombre } : null; })
+        .filter(function (f) { return f && f.src; });
+      var imgHtml = trio
+        ? '<div class="verano-card__trio">' + fotos.map(function (f) {
+            return '<span class="verano-card__tira" data-producto="' + escapeHtml(f.id) + '"><img src="' + escapeHtml(f.src) + '" alt="' + escapeHtml(f.nombre) + '" loading="lazy" /></span>';
+          }).join('') + '</div>'
+        : (fotos[0] ? '<img src="' + escapeHtml(fotos[0].src) + '" alt="' + escapeHtml(v.nombre || p.nombre) + '" loading="lazy" />' : '');
+      var agotado = p.stock === 0;
+      var stockNota = (typeof p.stock === 'number' && p.stock > 0 && p.stock <= 3)
+        ? '<span class="verano-card__stock">' + (p.stock === 1 ? 'Solo queda 1' : 'Quedan ' + p.stock) + '</span>' : '';
+      return '<article class="verano-card" data-producto="' + escapeHtml(p.id) + '">' +
+        '<div class="verano-card__img">' + imgHtml + '<span class="verano-card__tag">' + escapeHtml(v.etiqueta || '') + '</span></div>' +
+        '<div class="verano-card__body">' +
+        '<h3 class="verano-card__nombre">' + escapeHtml(v.nombre || p.nombre) + '</h3>' +
+        '<p class="verano-card__texto">' + escapeHtml(v.texto || '') + '</p>' +
+        '<div class="verano-card__pie"><span class="verano-card__precio">' + formatearPrecio(p.precio) + '</span>' + stockNota + '</div>' +
+        (agotado
+          ? '<button class="verano-card__btn verano-card__btn--off" disabled>Sin stock</button>'
+          : (trio
+              ? '<button class="verano-card__btn" type="button">Elegí tu color</button>'
+              : '<button class="verano-card__btn" type="button" data-comprar="' + escapeHtml(p.id) + '">Lo quiero ya</button>')) +
+        '</div></article>';
+    }).join('');
+    if (!cards) { if (sec) sec.style.display = 'none'; return; }
+    grid.innerHTML = cards;
+    $$('[data-comprar]', grid).forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); comprarAhora(b.dataset.comprar); }); });
+    $$('[data-producto]', grid).forEach(function (el) {
+      el.addEventListener('click', function (e) { e.stopPropagation(); abrirProductoPagina(el.dataset.producto); });
+    });
   }
 
   // Helper: renderea un array de productos en cualquier grid (reutilizable)
