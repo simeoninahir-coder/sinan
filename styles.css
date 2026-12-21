@@ -2522,7 +2522,7 @@ h1 em, h2 em, h3 em {
 }
 /* estrella de mar */
 .verano__banda-track span:nth-child(5n+2)::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CC9E8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.5 14.6 8.4 21 9 16.2 13.3 17.7 19.6 12 16.3 6.3 19.6 7.8 13.3 3 9 9.4 8.4Z' fill='%239CC9E8' fill-opacity='.25'/%3E%3Cpath d='M12 7v5M9 9.5l3 2.5 3-2.5' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CC9E8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5 13.7 10 19 10 14.8 13.3 16.4 18.4 12 15.4 7.6 18.4 9.2 13.3 5 10 10.3 10Z' fill='%239CC9E8' stroke-width='4.2'/%3E%3Cg fill='%23213C59' stroke='none'%3E%3Ccircle cx='12' cy='9.6' r='.9'/%3E%3Ccircle cx='9.4' cy='11.8' r='.8'/%3E%3Ccircle cx='14.6' cy='11.8' r='.8'/%3E%3Ccircle cx='12' cy='13.4' r='.8'/%3E%3C/g%3E%3C/svg%3E");
 }
 /* sol */
 .verano__banda-track span:nth-child(5n+3)::after {
